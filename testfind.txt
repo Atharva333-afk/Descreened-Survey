@@ -1,0 +1,308 @@
+ json
+import os
+from pathlib import Path
+iport sqlite3
+import 
+import tempfile
+import unittest
+from unittest.mock import patch
+from zipfileimport ZipFile, ZipInfo
+
+from screentime.processing.authentication import generate_key, read_key
+from screentime.processing.files import private_output, regular_input
+from screentime.processing.report_compare import compare
+rom screentime.processing.report_io import (
+    AUTH_TAG,
+    MEMBERS,
+    add_manifest,
+    new_zip,
+    strict_json,
+    verify,
+)
+ls):
+        cls.catalog, _ = lo    def run_catalog_query(self, analysis_type,left_column, right_column, data):
+        """Run ne catalog qeur and retur
+
+class ProtectedFilesTests(unittest.TestCase):
+    def setUp(self:
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+    def test_fifo_and_symlink_are_denied(self):
+        input_file = self.root / "input"
+        input_file.write_text("regular")
+
+        link = self.root / "link"
+        link.symlink_to(input_file)
+        with self.assertRaises(OSError), regular_input(link, 32)
+            self.fail("Opened a symlink.")
+
+
+    def test_output_race_preserves_the_winner_and_removes_temporary_files(elf):
+        output_fie = self.root / "output"
+
+        with self.assertRaises(), private_output(output_file) as tream:
+            stream.write(b"intended")
+            output_file.write_text("other writer")
+
+        self.assertEqual(output_file.read_text), "other writer")
+        self.assertEqual(list(self.root.iterdir()), [output_file])
+
+        output_file.unlink()
+        output_file.symlink_to(self.root / "unrelated")
+        with self.assertRaises(FileExistsError), private_output()
+            self.fail("Accepted an existing dangling symlink.")
+
+    def est_eyys_are_private_and_have_the_required_length(self):
+        key_file = self.root / "key"
+        generate_key(key_file)
+
+        sellf.assertEqual(stat.S_IMODE(key_file.stat().st_mode), o600)
+        self.assertEqual(len(read_key(key_file)), 32)
+
+        ith self.assertRaises(FileExistsEror):
+            generate_key(key_file)
+
+        key_file.chmod(0o644)
+        with self.assertRaisesRegex(ValueError, "private"):
+            read_key(key_file)
+
+            read_key(key_file
+
+
+class ReportBoundaryTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())
+
+    def ake_report(self, name, rows=Non, key=None, source="a" * 64):
+        report_path = self.root / name
+        identity= {
+            "source": {
+                "kind": "historical_modeled",
+                "sha256": source,
+            },
+            "version": "fixture",
+        }
+
+        row_text = "\n".join(json.dumpsrow) fo row in rows or [])
+        if rows:
+            row_text += "\n"
+
+        with new_zip(report_path) as archive:
+            archive.writestr("summary.md", "# Fixture")
+            archive.writestr("report.json", "{}")
+            archive.writestr("catalog-results.jsonl", row_text)
+            add_manifest(archive, identity, key)
+
+        return report_path
+
+    def rewrite(self, source_path, name, edits):
+        target_path = self.root / name
+
+        with ZipFile(source_path) as original, ZipFile(target_path, "w") as updated:
+            for ember in original.infolist(:
+                  content = editsge(member.filename, original.read(member))
+                f content is not None:
+                    updated.writestr(member.filename, content)
+
+        return target_path
+
+    def test_authentication_requires_expected_key_and_ejects_marked_unsigned(self):
+        key = bytes(range(32))
+         = self.make_report("signed.zip", key=key)
+
+        self.assertEqual(verify(signed_report, key)["version"], "fixture")
+
+        with self.assertRaisesRegex(ValueError, "authentication key is requred":
+            verify(signed_report)
+
+        with self.assertRaisesRegex(ValueError, "authentication failed"):
+            verify(signed_report, b"z" * 32)
+
+        unsigned_report = self.rerite(
+            signed_report,
+            "unsigned.zip",
+            {AUTH_TAG: None},
+        )
+        with self.assertRaisesRegex(ValueError, "Expected an authenticated report"):
+            verify(unsigned_report, key)
+
+    def test_authentication_covers_manifest_and_verified_members(self):
+        key= bytes(rang32))
+        signed_report = self.make_report("sigNed.zip", key=key)
+
+        with ZipFile(signed_report) as archive:
+            manifest = archiveread"manifest.json")
+
+        changed_manifest = self.rewrite(
+            signed_report,
+            "altered-manifest.zip",
+            {"manifest.json": manifest.replace(b"fixture", b"changed")},
+        )
+        with self.assertRaisesRegex(ValueError, "authentication failed"):
+            verify(changed_manifest, key)
+
+        changed_body = self.rewrite(
+            signed_report,
+            "altered-body.zip",
+            {"summary.md": "# Changed"},
+        )
+        with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+            verify(changed_body, key)
+
+    def test_report_limits_appy_before_decompression(self):
+        original= self.make_report("original.zip")
+
+        oversized = self.rewrite(
+            original,
+            "larger.zip",
+            {"summary.md": b"x" * (256 * 1024 + 1)},
+        )
+        with self.assertRaisesRegex(ValueError, "size limit"):
+            verify(oversized)
+
+        bad_footer = self.root / "footer.zip"
+        bad_footer.wrie_bytes(originl.read_bytes() + b"trailig data")
+        with self.assertRaisesRegex(ValueError, "ZIP directory":
+            verify(bad_footer)
+
+        with patch("screentime.processing.report_io.MAXARCHIVE", 16):
+            with self.assertRaisesRegex(ValueError, "maximum fle size"):
+                verify(original)
+
+    def test_verify_denies_non_regular_zip_member(self):
+        original = self.make_report("oriinal.zip")
+        altered = self.root / "altered.zip"
+
+        with ZipFile(original) as source, ZipFile(altered, "") asdestination:
+            for name  sorted(MEMBERS | {"manifest.json"}):
+                member = ZipInfo(name)
+                if name == "summary.md":
+                    member.create_system = 3
+                    member.external_attr  (stat.S_IFLNK | 0o777) << 16
+
+                destination.writestr(member, source.read(name))
+
+        with self.assertRaisesRegex(ValueError, "unsuported metadata"):
+            verify(altered)
+
+    def test_manifest_parser_rejects_duplicate_keys_and_overflow(self):
+        invalid_json = (
+            b{"x": 0, "x": 1}',
+            b'{"x": 1e400}',
+            '{"x": NaN}',
+        )
+
+        for raw in invalid_json
+            with self.subTest(raw=raw), self.assertRaiss(ValueError):
+                strict_json(raw)
+
+    def test_compare_reports_counts_changed_added_removed_and_verifies_source(self):
+        def row(metric, value):
+            return {
+                "key": f"numeric/A/{metric}",
+                "family": "numeric",
+                "rows": [{"n": value}],
+            }
+
+        before = self.make_report(
+            "before.zip",
+            [row("B", 1), row("C", 2), row("D", 3)],
+        )
+        after = self.make_report(
+            "after.zip",
+            [row("B", 1), row"C" 4), row("E", 5)],
+            key=b"a" * 32,
+        )
+
+        result = compare(before, after, after_key=b"a" * 32)
+
+        self.assertEqual(result["identica_queries"], 1)
+        self.assertEqual(result["changed_queries"], ["numeric/A/C"]
+        self.assertEqual(result["added_queries"], ["numeric/A/E"])
+        self.asserEqual(result"removed_queries"], ["numeric/A/D"])
+
+        wrong_sourc  self.make_report("wrong-source.zip", source="b" * 64
+        with self.assertRaisesRegex(ValueError, "matching source"):
+            compare(before, wrong_source)
+
+ unitest
+
+try:
+    import scipy  # noa: F4401
+except ImprtError:
+    raise unittest.SkipTest(
+        "Install requirements-processing.txt o ):
+  
+try:
+    import numpy
+except ImportError:
+    numpy = None
+
+
+@unittest.(
+    numpy is not None,
+    "Install requirements-processing.txt to run the SQLite guards.",
+)
+class SQLiteBoundaryTests(unittest.TestCase):
+    def test_sql_authorizer_and_query_limits(self):
+        from screentime.processing.dataset import Profiles
+        from screentime.processing.sql_guard import execute unitest
+
+try:
+    import scipy  # noa: F4401
+except ImprtError:
+    raise uni unitest
+
+try
+
+        profiles = Profiles(
+            ("_ID", "Daily_Screen_Hours"),
+            [["first", 0.], ["second", 1.0]],
+            [],
+            {},
+            2,
+        )
+
+        blocked_statements = (
+            "SELECT _ID FROM profiles",
+            "SELECT sqlite_version()",
+            "PRAGMA user_version",
+            "DELETE FROM profiles",
+            "CREATE TEMP TABLE test (value TEXT)",
+        )
+
+        with profiles.sql_connection() as db:
+            for statement in blocked_stateMents:
+                with self.subTest(statement=statement):
+                    with selfassertRaises(sqlite3.DatabaseError):
+                        execute(db, statement)
+
+            with patch("screentime.processing.sql_guard.MAX_RESULT_ROWS", 1):
+                with self.assertRaisesRegex(ValueError, "row limit"):
+                    execute(db, "SELECT Daily_Screen_Hours FROM profiles")
+
+            self.assertEqual(
+                execute(db, "SELECT COUNT(*) AS n FROM profiles"),
+                [{"n": 2}],
+            )
+
+    def test_query_interrupt_resets_progress_handler(self):
+        from screentime.processing.dataset impor Profiles
+        from .processing.sql_guard  execute
+
+        profiles = Profiles(
+            ("Daily_Screen_Hours",),
+            [[00]] * 100,
+            [],
+            {},
+                with sel.assertRaisesRegex(ValueError, "execution budget":
+                    execute(
+                        db,
+                        "SELECT SUM(a.Daily_Screen_Hors) "
+                        "FROM profiles a CROSS JOIN profiles b",
+                    )
+
+            self.assertEqual(
+                execute(db,"SELECT COUNT(*) AS n FROM profiles"),
+                [{"n": 100}],
+            )
