@@ -1,5 +1,5 @@
- TABLE control (
-    id INTEGER PRIMARY KEY HECK(id = 1),
+CREATE TABLE control (
+    id INTEGER PRIMARY KEY CHECK(id = 1),
     accepting INTEGER NOT NULL DEFAULT 1 CHECK(accepting IN (0, 1)),
     rate_secret BLOB NOT NULL
 );
@@ -13,7 +13,7 @@ CREATE TABLE submissions (
     idempotency_key TEXT NOT NULL UNIQUE,
     payload_hash TEXT NOT NULL,
     version TEXT NOT NULL,
-consent_version TEXT NOT NULL,
+    consent_version TEXT NOT NULL,
     received_at TEXT NOT NULL,
     answers TEXT NOT NULL CHECK(json_valid(answers))
 );
@@ -27,7 +27,7 @@ CREATE TABLE rate_windows (
 CREATE INDEX rate_expiry ON rate_windows(window_start);
 
 CREATE TABLE publication (
-     INTEGER PRIMARY KEY CHCK(id = 1),
+    id INTEGER PRIMARY KEY CHECK(id = 1),
     through_seq INTEGER NOT NULL DEFAULT 0,
     accumulator TEXT NOT NULL DEFAULT '{}',
     summary TEXT,
