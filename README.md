@@ -1,23 +1,20 @@
 # Descreened Survey Dashboard
 
-A dependency-free static dashboard that can be deployed to GitHub Pages, Netlify, Vercel, or any basic web host.
-
-## Run locally
-
-```bash
-npm start
-```
-
-Then open `http://localhost:4173`.
+The current site is the static results dashboard. Run `npm start` and open `http://localhost:4173`.
 
 ## Project layout
 
-- `index.html` — page structure
-- `src/styles.css` — dashboard styles
-- `src/app.js` — filters, charts, profile rendering, and interactions
-- `public/data/dashboard-data.js` — modeled profile dataset and aggregate calculations
-- `public/data/demo-summary.js` — static dashboard summary data
+- `index.html`, `src/`, and `public/` contain the current dashboard and its data.
+- `screentime/web/survey/` is reserved for the survey page.
+- `screentime/web/results/` is reserved for the connected results page.
+- `screentime/web/shared/` and `screentime/web/archive/` are reserved for shared assets and the historical dashboard.
+- `screentime/survey/`, `screentime/results/`, `screentime/archive/`, `screentime/processing/`, and `screentime/migrations/` are reserved for backend, analysis, and database code.
+- `tests/` is for automated tests; `data/` is for project data; `docs/` is for documentation; `.github/workflows/` is for automation.
+- `frontend/results/` contains the additional copy of the static dashboard.
+- `backend/` contains the original backend files, preserved for review.
+
+The reserved folders are empty. They do not yet provide the `d1` survey or backend. `.gitkeep` files let Git keep empty folders.
 
 ## Data note
 
-The dashboard labels the rows as modeled profiles. Before public deployment, review the text and data-sharing permissions carefully: profile-level rows are loaded in the browser and can be accessed by every site visitor.
+The current dashboard loads profile-level data into the browser. Review access and sharing before publishing it.
