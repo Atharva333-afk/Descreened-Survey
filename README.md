@@ -10,10 +10,10 @@ The current site is the static results dashboard. Run `npm start` and open `http
 - `screentime/web/shared/` and `screentime/web/archive/` are reserved for shared assets and the historical dashboard.
 - `screentime/survey/`, `screentime/results/`, `screentime/archive/`, `screentime/processing/`, and `screentime/migrations/` are reserved for backend, analysis, and database code.
 - `tests/` is for automated tests; `data/` is for project data; `docs/` is for documentation; `.github/workflows/` is for automation.
-- `frontend/results/` contains the additional copy of the static dashboard.
+- `docs/dashboard-reference.md` describes the current static dashboard.
 - `backend/` contains the original backend files, preserved for review.
 
-The reserved folders are empty. They do not yet provide the `d1` survey or backend. `.gitkeep` files let Git keep empty folders.
+Some folders contain work in progress; the current root dashboard is still a static site. `.gitkeep` files let Git keep empty folders.
 
 ## Data note
 

@@ -1,3 +1,7 @@
+# Dashboard reference
+
+These notes describe the current root dashboard.
+
 # Descreened Survey Dashboard
 
 A dependency-free static dashboard that can be deployed to GitHub Pages, Netlify, Vercel, or any basic web host.
