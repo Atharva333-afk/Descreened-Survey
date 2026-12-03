@@ -1,0 +1,26 @@
+# Private databases and temporary database files
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+var/
+
+# Private data and exports
+private/
+backups/
+data/*
+!data/.gitkeep
+*.csv
+*.xlsx
+*.jsonl
+
+# Local settings and Python files
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
