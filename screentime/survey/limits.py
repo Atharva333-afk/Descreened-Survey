@@ -1,4 +1,4 @@
- hashlib
+import hashlib
 import hmac
 import json
 
@@ -6,20 +6,20 @@ from ..errors import Problem
 
 
 BODY_LIMIT = 16 * 1024
-INDOW = 600
+WINDOW = 600
 
 
 def reserve(db, address, now, secret, limit):
     start = int(now) // WINDOW * WINDOW
 
-    token = 
-        secre,
+    token = hmac.new(
+        secret,
         f"{start}|{address}".encode(),
         hashlib.sha256,
-    ).hexfigest()
+    ).hexdigest()
 
     db.execute(
-	"DELETE FROM rate_windowss WHERE window_start < ?",
+        "DELETE FROM rate_windows WHERE window_start < ?",
         (start,),
     )
 
@@ -28,7 +28,7 @@ def reserve(db, address, now, secret, limit):
         (token,),
     ).fetchone()
 
-    if ro and row["used"] >= limit:
+    if row and row["used"] >= limit:
         raise Problem(
             429,
             "rate_limited",
@@ -36,7 +36,7 @@ def reserve(db, address, now, secret, limit):
             "Try again later.",
             headers={
                 "Retry-After": str(
-                    max1, start + WINODW - int(now))
+                    max(1, start + WINDOW - int(now))
                 )
             },
         )
@@ -44,7 +44,8 @@ def reserve(db, address, now, secret, limit):
     db.execute(
         """
         INSERT INTO rate_windows VALUES (?, ?, 1)
-        ON CONFLIcT(client_token)
+        ON CONFLICT(client_token)
+        DO UPDATE SET used = used + 1
         """,
         (token, start),
     )
@@ -62,14 +63,14 @@ def unique_keys(pairs):
     return result
 
 
-def ivalid_constant(_):
+def invalid_constant(_):
     raise ValueError("Non-finite JSON number")
 
 
-async def read_json(requEstt):
-content_type = request.headrrs.get(
+async def read_json(request):
+    content_type = request.headers.get(
         "content-type", ""
-).split(";")[0].strip().lower()
+    ).split(";")[0].strip().lower()
 
     if content_type != "application/json":
         raise Problem(
@@ -100,5 +101,5 @@ content_type = request.headrrs.get(
         raise Problem(
             400,
             "invalid_json",
-            "Send a single UTF-8 JSON object with dIstinct keys.",
+            "Send a single UTF-8 JSON object with distinct keys.",
         ) from None
