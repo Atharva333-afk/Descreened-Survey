@@ -78,3 +78,55 @@ def restrict_connection(db):
     )
 
     db.set_authorizer(authorize)
+
+
+def execute(db, statement):
+    clock_deadline = monotonic() + MAX_QUERY_SECONDS
+    steps = 0
+
+    def stop():
+        nonlocal steps
+
+        steps += INSTRUCTION_INTERVAL
+
+        return (
+            steps >= MAX_VM_INSTRUCTIONS
+            or monotonic() >= clock_deadline
+        )
+
+    db.set_progress_handler(
+        stop,
+        INSTRUCTION_INTERVAL,
+    )
+
+    try:
+        cursor = db.execute(statement)
+
+        try:
+            rows = cursor.fetchmany(
+                MAX_RESULT_ROWS + 1
+            )
+
+            if len(rows) > MAX_RESULT_ROWS:
+                raise ValueError(
+                    "Catalog query exceeded the result row limit."
+                )
+
+            return [dict(row) for row in rows]
+
+        finally:
+            cursor.close()
+
+    except sqlite3.OperationalError as exc:
+        if (
+            getattr(exc, "sqlite_errorcode", None)
+            == sqlite3.SQLITE_INTERRUPT
+        ):
+            raise ValueError(
+                "Catalog query exceeded its execution budget."
+            ) from None
+
+        raise
+
+    finally:
+        db.set_progress_handler(None, 0)

@@ -64,3 +64,63 @@ def read_bounded(stream, maximum):
 
 
 @contextmanager
+def private_output(path):
+    """Write a new file without replacing an existing one."""
+
+    target = Path(path)
+
+    directory = os.open(
+        target.parent,
+        os.O_RDONLY | os.O_DIRECTORY,
+    )
+
+    try:
+        try:
+            os.stat(
+                target.name,
+                dir_fd=directory,
+                follow_symlinks=False,
+            )
+
+        except FileNotFoundError:
+            pass
+
+        else:
+            raise FileExistsError(
+                "Choose a new output file name."
+            )
+
+        temporary = ".descreened-" + token_hex(16)
+
+        fd = os.open(
+            temporary,
+            os.O_RDWR | os.O_CREAT | os.O_EXCL,
+            0o600,
+            dir_fd=directory,
+        )
+
+        try:
+            with os.fdopen(fd, "w+b") as stream:
+                yield stream
+
+                stream.flush()
+                os.fsync(stream.fileno())
+
+            os.link(
+                temporary,
+                target.name,
+                src_dir_fd=directory,
+                dst_dir_fd=directory,
+                follow_symlinks=False,
+            )
+
+            os.fsync(directory)
+
+        finally:
+            os.unlink(
+                temporary,
+                dir_fd=directory,
+            )
+
+    finally:
+        os.close(directory)
