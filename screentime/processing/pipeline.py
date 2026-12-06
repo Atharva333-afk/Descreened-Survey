@@ -149,3 +149,7 @@ def run(
         ],
         "aggregate_result_rows": catalog["result_rows"],
     }
+
+
+def describe_pipeline():
+    return "Real survey answers analysis"
