@@ -233,3 +233,131 @@ def assignment_checks(columns):
             })
 
     return checks
+
+
+def template_coverage(columns):
+    templates = columns["Usage_Template_ID"]
+
+    labels, _, counts = code_groups(templates)
+    weight = counts / counts.sum()
+
+    mismatch = (
+        columns["Region_ID"]
+        != columns["Usage_Template_Region_ID"]
+    )
+
+    different_age = (
+        columns["Age_Group"]
+        != columns["Usage_Template_Age_Group"]
+    )
+
+    geography = []
+
+    for place in np.unique(columns["Continent"]):
+        mask = columns["Continent"] == place
+
+        geography.append({
+            "continent": place,
+            "n": int(mask.sum()),
+            "template_region_match": int(
+                np.sum(mask & ~mismatch)
+            ),
+            "template_region_match_share": float(
+                (~mismatch[mask]).mean()
+            ),
+            "distinct_templates": int(
+                len(np.unique(templates[mask]))
+              ),
+        })
+
+    metric_balance = []
+
+    for metric in CORE:
+        data = columns[metric]
+        ok = np.isfinite(data)
+
+        if not ok.any():
+            continue
+
+        _, index, support = code_groups(
+            templates[ok]
+        )
+
+        per_template = group_mean(
+            data[ok],
+            index,
+            support,
+        )
+
+        metric_balance.append({
+            "measure": metric,
+            "profile_weighted_mean": float(
+                data[ok].mean()
+            ),
+            "equal_template_mean": float(
+                per_template.mean()
+            ),
+            "template_mean_p10_p50_p90": quantiles(
+                per_template,
+                [0.1, 0.5, 0.9],
+            ),
+        })
+
+    return {
+        "templates": len(labels),
+        "profile_count": int(counts.sum()),
+        "min_profiles_per_template": int(counts.min()),
+        "max_profiles_per_template": int(counts.max()),
+        "p10_p50_p90_profiles_per_template": quantiles(
+            counts,
+            [0.1, 0.5, 0.9],
+        ),
+        "top_10_template_profile_share": float(
+            np.sort(weight)[-10:].sum()
+        ),
+        "effective_template_count_inverse_concentration": float(
+            1 / np.sum(weight ** 2)
+        ),
+        "template_region_mismatches": int(
+            mismatch.sum()
+        ),
+        "template_age_label_mismatches_including_outside_core": int(
+            different_age.sum()
+        ),
+        "coverage_by_continent": geography,
+        "weighting_sensitivity": metric_balance,
+    }
+
+
+def construction_report(columns):
+    vectors = [
+        duplicates(columns, CORE),
+        duplicates(
+            columns,
+            (
+                "Age_Group",
+                "Primary_Platform",
+                "Peak_Usage_Time",
+                "Daily_Screen_Hours",
+                "Daily_Pickups",
+            ),
+        ),
+        duplicates(
+            columns,
+            (
+                "Region_ID",
+                "Age_Group",
+                "Gender",
+                "Socioeconomic_Tier",
+                "Environment",
+                "Usage_Template_ID",
+            ),
+        ),
+    ]
+
+    return {
+        "formula_checks": formula_audit(columns),
+        "templates": template_coverage(columns),
+        "assignment_checks": assignment_checks(columns),
+        "duplicate_vector_checks": vectors,
+    }
