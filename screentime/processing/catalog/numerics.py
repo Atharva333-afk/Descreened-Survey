@@ -103,3 +103,7 @@ SELECT
 FROM location
 CROSS JOIN moments;
 """
+
+
+def query_name(query):
+    return f"{query.left} and {query.right}"
