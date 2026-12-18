@@ -333,3 +333,59 @@ def comparisons(columns):
                 })
 
     return records
+
+
+def intersections(columns):
+    specs = (
+        ("Age_Group", "Primary_Platform"),
+        ("Age_Group", "Peak_Usage_Time"),
+        ("Gender", "Age_Group"),
+        ("Environment", "Socioeconomic_Tier"),
+        ("Continent", "Usage_Template_Status"),
+        ("Screen_Time_Tier", "Pickup_Frequency_Band"),
+    )
+
+    result = []
+
+    for first, second in specs:
+        a = columns[first]
+        b = columns[second]
+
+        masks = {
+            (x, y): (a == x) & (b == y)
+            for x in np.unique(a[valid_categories(a)])
+            for y in np.unique(b[valid_categories(b)])
+        }
+
+        for metric in CORE:
+            values = columns[metric]
+            rows = []
+
+            for (x, y), mask in masks.items():
+                selected = values[
+                    mask & np.isfinite(values)
+                ]
+
+                if len(selected) >= MIN_GROUP:
+                    p10, p50, p90 = quantiles(
+                        selected,
+                        [0.1, 0.5, 0.9],
+                    )
+
+                    rows.append({
+                        "levels": [x, y],
+                        "n": len(selected),
+                        "mean": float(selected.mean()),
+                        "p10": p10,
+                        "median": p50,
+                        "p90": p90,
+                    })
+
+            result.append({
+                "dimensions": [first, second],
+                "measure": metric,
+                "cells": rows,
+                "omitted_cells": len(masks) - len(rows),
+            })
+
+    return result
