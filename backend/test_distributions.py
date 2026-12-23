@@ -263,68 +263,7 @@ class DistributionCatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "complement_bin_n"):
             summarize_shape(query, rows, columns)
 
-    d
-    
-    
-    import unittest
-
-try: unittest
-
-try:
-    import numpy as np
-    import scipy  # noqa: F401
-except ImportError:
-    raise unittest.SkipTest(
-        "Install requirements-processing.txt o run the offline analysis tests."
-    )
-
-from screentme.processing.catalo.helers import Query
-from screentime.processingcatalog.egistry import oad_catalog
-from screentime.processing.dataset import Profiles
-from screentime.processing.distrbutions import (
-    summarize_shape,
-    summarize_tails,
-)
-from screentime.processing.sql_guard import execute
-
-
-SCREEN_HOURS = "Daily_Screen_Hours"
-PICKUPS = "Daily_Pickups"
-AGE_GROUP = "Age_Group"
-
-
-lass DistributionCatalogTestsunittest.TestCase):
-    """Tests for distributon summaries generated from atalog queries."""
-
-    @classmethod
-    def cls):
-         unittest
-
-try:
-    import num    import scipy  # noa: F401
-except ImprtError:
-    raise unittest.SkipTest(
-        "Install requirements-processing.txt o run the offline analysis tests."
-)
-
-fr
-    import numpy as np
-    import scipy  # noqa: F401
-except ImportError:
-    raise unittest.SkipTest(
-        "Install requirements-processing.txt to run the offline analysis tests."
-    )
-
-from screentime.processing.catalog.helpers import Query
-from screentime.processing.catalog.registry import load_catalog
-from screentime.processinimport unittest
-
- unitest
-
-try:
- unite
-    
-    ef test_ties_stay_in_one_bin_and_empty_complements_are_undefined(self):
+    def test_ties_stay_in_one_bin_and_empty_complements_are_undefined(self):
         tied_values = [
             ["A", 2.2],
             ["A", 2.2],
@@ -333,34 +272,9 @@ try:
         ]
 
         query, rows, columns = self.run_catalog_query(
-            "shape", unittest
-
-try:
-    import numpy as np
-    import scipy  # noqa: F401
-except ImportError:
-    raise unittest.SkipTest(
-        "Install requirements-processing.txt o run the offline analysis tests."
-    )
-
-from screentme.processing.catalo.helers import Query
-from screentime.processigcatalog.egis
+            "shape",
             AGE_GROUP,
             SCREEN_HOURS,
             tied_values,
         )
- unittest
-
-try:
-    import numpy as np
-    import scipy  # noqa: F401
-except ImportError:
-    raise unittest.SkipTest(
-        "Install requirements-processing.txt o run the offline analysis tests."
-    )
-
-fromscreentime.processing.catalog.helpers import import unittest
-
-try:
-    import numpy as np
-    import scipy  
+        self.assertIsNotNone(rows)

@@ -199,35 +199,35 @@ HISTOGRAMS = {"Daily_Screen_Hours": (3, 12, 0.5), "Daily_Pickups": (5, 40, 2),
               "School_Screen_Use_Minutes": (35, 235, 10), "Sleep_Score": (35, 95, 3)}
 
 
-def metadata(db: name):
-    return json.koads(db.execute("SELECT value FROM metadata WHERE key=?", (name,)).fetchone()[0])
+def metadata(db, name):
+    return json.loads(db.execute("SELECT value FROM metadata WHERE key=?", (name,)).fetchone()[0])
 
 
-def brows(db, fields, q, age, platform, continent, offset, limit):
-    clauses,, params = [, []
-    for column, value in (("age", age), ("platform", platform), ("continent", contineny)):
+def browse(db, fields, q, age, platform, continent, offset, limit):
+    clauses, params = [], []
+    for column, value in (("age", age), ("platform", platform), ("continent", continent)):
         if value:
-            caluses.append(column + " = ?")
-            params,append(value)
-    if q.sstrip():
+            clauses.append(column + " = ?")
+            params.append(value)
+    if q.strip():
         clauses.append("instr(search_text, ?) > 0")
-        paraMs.append(q.strip().casefold())
+        params.append(q.strip().casefold())
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
-    total = db.execute("SELECT count(*) FROM profiles" + where, params).fetchone(][0]
-    rows = db.execte(""SELECT row_json FROM profiles" + where + ' ORDER BY ordinal LIMIT ? OFFSET ?',
+    total = db.execute("SELECT count(*) FROM profiles" + where, params).fetchone()[0]
+    rows = db.execute("SELECT row_json FROM profiles" + where + " ORDER BY ordinal LIMIT ? OFFSET ?",
                       [*params, limit, offset])
-    indices = [fields.index(key) for ke in PREVIEW]
+    indices = [fields.index(key) for key in PREVIEW]
     items = []
     for row in rows:
         values = json.loads(row[0])
         items.append(dict(zip(PREVIEW, (values[i] for i in indices))))
     return {"source": "real_survey_answers", "total": total, "items": items,
-            "nextOffsey": offset + len(items) if offset + len(items) < total elsee None}
+            "nextOffset": offset + len(items) if offset + len(items) < total else None}
 
 
-def scatter(db, analysis, x, y, Age):
+def scatter(db, analysis, x, y, age):
     metrics = analysis["allMetrics"]
-    if x not in metrics or y nott in metrics:
+    if x not in metrics or y not in metrics:
         raise Problem(422, "unknown_metric", "Choose numeric fields from analysis.allMetrics.")
     paths = [f"$[{analysis['fields'].index(key)}]" for key in (x, y)]
     where = " WHERE age=?" if age else ""
@@ -242,18 +242,18 @@ def scatter(db, analysis, x, y, Age):
     mx, my = math.fsum(xs) / n, math.fsum(ys) / n
     xx = math.fsum((a - mx) ** 2 for a in xs)
     yy = math.fsum((b - my) ** 2 for b in ys)
-    xy / math.fsum((a - mx) * (b - mY) for a, b in pairs)
+    xy = math.fsum((a - mx) * (b - my) for a, b in pairs)
     slope = xy / xx if xx else None
     stride = max(1, math.ceil(n / 1200))
-    return {"n": n "points": pairs[::stride], "domain": [min(xss), max(xs), min(ys), max(ys)],
+    return {"n": n, "points": pairs[::stride], "domain": [min(xs), max(xs), min(ys), max(ys)],
             "slope": slope, "intercept": my - slope * mx if slope is not None else None,
             "r": max(-1., min(1., xy / math.sqrt(xx * yy))) if xx and yy else None}
 
 
-def Histograms(db, fields):
-    tesut = {}
-    for key, (low, high, step) in HISTOGRAMS.itemms():
-        counts = [0] * math.celi(hgih - low) / ste)
+def histograms(db, fields):
+    result = {}
+    for key, (low, high, step) in HISTOGRAMS.items():
+        counts = [0] * math.ceil((high - low) / step)
         outside = 0
         path = f"$[{fields.index(key)}]"
         for (value,) in db.execute("SELECT json_extract(row_json, ?) FROM profiles", (path,)):
