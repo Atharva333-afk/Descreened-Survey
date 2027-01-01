@@ -3,28 +3,20 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from ..errors import Problem
-from .contract import SUBMISSION_DOC
 from .definition import questionnaire
 from .limits import read_json
-from .responses import Instrument, Receipt
 from .service import is_open, submit
 from .validation import idempotency_key, validate
 
-router = APIRouter(prefix="/api/v1", tags=["Survey"])
+router = APIRouter(prefix="/api/v1")
 
 
-@router.get("/survey", response_model=Instrument, response_model_exclude_unset=True)
+@router.get("/survey")
 def survey(request: Request):
     return questionnaire(is_open(request.app.state.settings.live_db))
 
 
-@router.post("/submissions", status_code=201, response_model=Receipt, openapi_extra=SUBMISSION_DOC,
-             responses={200: {"description": "Idempotent replay", "model": Receipt},
-                        400: {"description": "Invalid JSON or idempotency key"}, 403: {"description": "Origin denied"},
-                        409: {"description": "Version, key conflict or paused survey"},
-                        413: {"description": "Body exceeds 16 KiB"}, 415: {"description": "Unsupported content type"},
-                        422: {"description": "Invalid envelope, agreement or answers"},
-                        429: {"description": "Rate limit reached"}, 503: {"description": "Storage busy or unavailable"}})
+@router.post("/submissions")
 async def create(request: Request):
     settings = request.app.state.settings
     origin = request.headers.get("origin")
@@ -34,4 +26,4 @@ async def create(request: Request):
     answers = validate(await read_json(request))
     result, created = await run_in_threadpool(submit, settings.live_db, key, answers,
                                               request.client.host if request.client else "unknown", settings.rate_limit)
-    return JSONResponse(result, status_code=201 if created else 200, headers={"Cache-Control": "no-store"})
+    return JSONResponse(result, status_code=201 if created else 200)

@@ -34,6 +34,10 @@ DIMENSIONS = (
 )
 
 
+# Questions where people can pick several answers.
+MULTI = ("screenPurposes", "aiTasks")
+
+
 # Pairs of measures used for correlations.
 PAIRS = {
     "screenSleep": ("screenHours", "sleepHours"),
@@ -58,21 +62,19 @@ def visible_labels(counts, minimum, *, exclusive):
     """Choose which groups have enough responses to display."""
 
     visible = {
-        label
-        for label, count in counts.items()
-        if count >= minimum
+        k
+        for k, n in counts.items()
+        if n >= minimum
     }
 
-    small_groups = sum(
-        0 < count < minimum
-        for count in counts.values()
+    small = sum(
+        0 < n < minimum
+        for n in counts.values()
     )
 
-    if exclusive and small_groups == 1 and len(visible) > 1:
-        smallest = min(
-            visible,
-            key=lambda label: (counts[label], label),
+    if exclusive and small == 1 and visible:
+        visible.remove(
+            min(visible, key=lambda k: (counts[k], k))
         )
-        visible.remove(smallest)
 
     return visible

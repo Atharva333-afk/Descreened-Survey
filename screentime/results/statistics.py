@@ -18,47 +18,38 @@ def add_metric(metrics, key, value):
 def add_pair(pairs, key, x, y):
     """Update the statistics for a pair of answers."""
 
-    (
-        count,
-        mean_x,
-        mean_y,
-        sum_x,
-        sum_y,
-        sum_xy,
-    ) = pairs.get(
+    n, mx, my, xx, yy, xy = pairs.get(
         key,
         (0, 0.0, 0.0, 0.0, 0.0, 0.0),
     )
 
-    count += 1
+    n += 1
 
-    difference_x = x - mean_x
-    difference_y = y - mean_y
+    dx, dy = x - mx, y - my
 
-    mean_x += difference_x / count
-    mean_y += difference_y / count
+    mx += dx / n
+    my += dy / n
 
-    sum_x += difference_x * (x - mean_x)
-    sum_y += difference_y * (y - mean_y)
-    sum_xy += difference_x * (y - mean_y)
-
-    pairs[key] = [count, mean_x, mean_y, sum_x, sum_y, sum_xy]
+    pairs[key] = [
+        n,
+        mx,
+        my,
+        xx + dx * (x - mx),
+        yy + dy * (y - my),
+        xy + dx * (y - my),
+    ]
 
 
 def correlation(pair):
     """Calculate Pearson's correlation for a pair of measures."""
 
-    _, _, _, sum_x, sum_y, sum_xy = pair
+    _, _, _, xx, yy, xy = pair
 
-    if sum_x <= 0 or sum_y <= 0:
+    if xx <= 0 or yy <= 0:
         return None
 
-    result = sum_xy / math.sqrt(sum_x * sum_y)
-
     # Keep small rounding errors inside the valid range.
-    result = max(-1.0, min(1.0, result))
-
-    return round(result, 3)
+    return round(max(-1.0, min(1.0, xy / math.sqrt(xx * yy))), 3)
 
 
 def incorporate(state, answers):
@@ -77,15 +68,9 @@ def incorporate(state, answers):
             add_metric(metrics, key, values[key])
 
     # Place the response in a daily screen-time band.
-    bands = state.setdefault("bands", {})
-
-    band_index = min(
-        4,
-        answers["screenMinutes"] // 180,
-    )
-
-    band = BANDS[band_index]
-    bands[band] = bands.get(band, 0) + 1
+    bins = state.setdefault("bands", {})
+    band = BANDS[min(4, int(answers["screenMinutes"] // 180))]
+    bins[band] = bins.get(band, 0) + 1
 
     # Update the groups the respondent answered.
     groups = state.setdefault("groups", {})
@@ -94,18 +79,10 @@ def incorporate(state, answers):
         if key not in answers:
             continue
 
-        answer = answers[key]
-        multiple_answers = isinstance(answer, list)
+        multi = isinstance(answers[key], list)
 
-        if multiple_answers:
-            labels = answer
-        else:
-            labels = [answer]
-
-        for label in labels:
-            category = groups.setdefault(key, {})
-
-            cell = category.setdefault(
+        for label in (answers[key] if multi else [answers[key]]):
+            cell = groups.setdefault(key, {}).setdefault(
                 label,
                 {
                     "n": 0,
@@ -116,7 +93,7 @@ def incorporate(state, answers):
             cell["n"] += 1
 
             # A single-choice group can also have averages.
-            if not multiple_answers:
+            if not multi:
                 for metric in GROUP_METRICS:
                     if metric in values:
                         add_metric(
@@ -128,11 +105,6 @@ def incorporate(state, answers):
     # Update relationships where both answers are available.
     pairs = state.setdefault("pairs", {})
 
-    for key, (first, second) in PAIRS.items():
-        if first in values and second in values:
-            add_pair(
-                pairs,
-                key,
-                values[first],
-                values[second],
-            )
+    for key, (x, y) in PAIRS.items():
+        if x in values and y in values:
+            add_pair(pairs, key, values[x], values[y])
