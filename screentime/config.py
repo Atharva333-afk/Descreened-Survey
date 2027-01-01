@@ -1,5 +1,4 @@
-"""Filesystem settings for Descreened."""
-
+"""Filesystem settings shared by the HTTP service and local operator commands."""
 from dataclasses import dataclass
 import os
 from pathlib import Path
@@ -20,38 +19,14 @@ class Settings:
     def from_env(cls):
         origins = os.environ.get("DESCREENED_ORIGINS", "")
         rate = int(os.environ.get("DESCREENED_RATE_LIMIT", "60"))
-
         if not 1 <= rate <= 100000:
-            raise ValueError(
-                "DESCREENED_RATE_LIMIT must be between 1 and 100000."
-            )
-
-        proxies = tuple(
-            p.strip()
-            for p in os.environ.get(
-                "DESCREENED_TRUSTED_PROXIES", ""
-            ).split(",")
-            if p.strip()
-        )
-
+            raise ValueError("DESCREENED_RATE_LIMIT must be between 1 and 100000.")
+        proxies = tuple(p.strip() for p in os.environ.get("DESCREENED_TRUSTED_PROXIES", "").split(",") if p.strip())
         if "*" in proxies:
             raise ValueError("List the specific trusted proxy addresses.")
-
-        return cls(
-            Path(os.environ.get("DESCREENED_DATA", "var")).resolve(),
-            tuple(
-                s.strip().rstrip("/")
-                for s in origins.split(",")
-                if s.strip()
-            ),
-            rate,
-            proxies,
-        )
+        return cls(Path(os.environ.get("DESCREENED_DATA", "var")).resolve(),
+                   tuple(s.strip().rstrip("/") for s in origins.split(",") if s.strip()), rate, proxies)
 
     @property
     def live_db(self):
-        return self.directory / "survey-v2.sqlite3"
-
-    @property
-    def archive_db(self):
-        return self.directory / "archive.sqlite3"
+        return self.directory / "survey-v3.sqlite3"
