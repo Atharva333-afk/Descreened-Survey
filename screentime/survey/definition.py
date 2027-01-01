@@ -1,420 +1,87 @@
-"""The questions and settings used by the Descreened survey."""
-
+"""The form, JSON contract, validator and reporting dimensions share this instrument."""
 import json
 from pathlib import Path
 
-
-VERSION = "screen_time-v3"
-CONSENT = "participation-v1"
-
-
-# Load the country and territory codes.
-countries_file = Path(__file__).with_name("countries.json")
-
-COUNTRIES = json.loads(
-    countries_file.read_text(encoding="utf-8")
-)
-
-
-PERIOD = (
-    "Think about the past seven days. "
-    "Give a typical daily value unless a question asks "
-    "about the whole week."
-)
-
-CONSENT_TEXT = (
-    "I choose to take part in the Descreened screen-time survey. "
-    "The research team can review individual answers. "
-    "Combined statistics may be shown on the results page. "
-    "I can skip optional questions or leave before submitting."
-)
+VERSION = "screen-time-v3"
+CONSENT = "participation-v2"
+COUNTRIES = json.loads(Path(__file__).with_name("countries.json").read_text())
+PERIOD = "Think of a typical day in the past 7 days and pick the closest answer. You can skip any question except the first."
+CONSENT_TEXT = ("I choose to submit these answers for the Descreened screen-time survey. "
+                "The study team can review individual answers. The results page shows grouped statistics. "
+                "I can skip any question except the first, or leave before sending.")
 
 
 def choice(key, title, options, *, multi=False):
-    """Make a question with one or more choices."""
-
-    question_type = "multi" if multi else "choice"
-
-    return {
-        "key": key,
-        "label": title,
-        "kind": question_type,
-        "options": options,
-    }
+    return dict(key=key, label=title, kind="multi" if multi else "choice", options=options)
 
 
-def number(
-    key,
-    title,
-    unit,
-    low,
-    high,
-    *,
-    integer=True,
-    required=False,
-    hint="",
-    display=None,
-):
-    """Make a question that asks for a number."""
+def number(key, title, unit, low, high, *, values=None, integer=True, required=False, hint=""):
+    return dict(key=key, label=title, kind="integer" if integer else "number",
+                unit=unit, minimum=low, maximum=high, values=values, required=required, hint=hint)
 
-    number_type = "integer" if integer else "number"
 
-    question = {
-        "key": key,
-        "label": title,
-        "kind": number_type,
-        "unit": unit,
-        "minimum": low,
-        "maximum": high,
-        "required": required,
-        "hint": hint,
-    }
-
-    if display is not None:
-        question["display"] = display
-
-    return question
-
+SCALE = "1 = much worse, 3 = no change, 5 = much better"
+# Dropdown choices only. The API still accepts any number between the minimum and maximum.
+TENS = list(range(0, 101, 10))
+COUNTS = TENS + [150, 200, 300, 400, 500, 750, 1000]
 
 SECTIONS = [
-    (
-        "Daily screen use",
-        [
-            number(
-                "screenMinutes",
-                "On a typical day, about how much total time "
-                "did you spend using screens?",
-                "min/day",
-                0,
-                1440,
-                required=True,
-                hint=(
-                    "Use your device report or your best estimate. "
-                    "Count overlapping device use once."
-                ),
-                display="hours_minutes",
-            ),
-
-            number(
-                "pickups",
-                "On a typical day, about how many times did you "
-                "pick up or unlock your phone?",
-                "pickups/day",
-                0,
-                10000,
-            ),
-
-            number(
-                "sessionMinutes",
-                100,
-            ),
-
-            number(
-                "notificatonCount",
-                "About how many notifications did you receive "
-                "on a typical day?",
-                "notifications/day",
-                0,
-                100000,
-            ),
-
-            choice(
-                "platfor",
-                "Which app or screen activity took up the most time?",
-                [
-                    "Instagram",
-                    "TikTok",
-                    "YouTube",
-                    "Snapchat",
-                    "Messaging",
-                    "Gaming",
-                    "Streaming",
-                    "Other",
-                    "None",
-                ],
-            ),
-
-            choice(
-                "peakTime",
-                "When did you usually use screens he most?",
-                [
-                    "6 am–noon",
-                    "Noo–n5 pm",
-                    "5 pm–9 pm",
-                    "9 pm–2 am",
-                    "2 am–6 am",
-                    "No usual time",
-                ],
-            ),
-
-            choice(
-                "screenPurposes",
-                "What did you use screens for? "
-                "Select all that apply.",
-                [
-                    "Social mrdia",
-                    "Video and streaming",
-                    "Gaming",
-                    "Messaging",
-                    "School",
-                    "Work",
-                    "Creating",
-                    "Other",
-                    "None",
-                ],
-                multi=True,
-            ),
-        ],
-    ),
-
-    (
-        "School and AI use",
-        [
-            number(
-                "schoolMinutes",
-                "On a typical day, about how much screen time "
-                "did you spend on schoolwork?",
-                "min/day",
-                0,
-                1440,
-                display="hours_minutes",
-            ),
-
-            number(
-                "aiMinutes",
-                "Of that schoolwork time, about how much "
-                "involved an AI tool?",
-                "min/day",
-                0,
-                1440,
-                display="hours_minutes",
-            ),
-
-            number(
-                "aiSessions",
-                "On a typical day, how many separate "
-                "schoolwork sessions involved AI?",
-                "sessions/day",
-                0,
-                1440,
-            ),
-
-            choice(
-                "aiTasks",
-                "What did you use AI for in your schoolwork? "
-                "Select all that apply.",
-                [
-                    "Study support",
-                    "Writing",
-                    "Research",
-                    "Coding",
-                    "Practice problems",
-                    "Brainstorming",
-                    "Other",
-                    "None",
-                ],
-                multi=True,
-            ),
-
-            number(
-                "offlineStemInterest",
-                "How interested are you in offline STEM "
-                "activities, such as building, experiments, "
-                "obotics, or math away from a screen?",
-                "0–10",
-                0,
-                10,
-                hint=(
-                    "0 = no interest · "
-                    "10 = extremely interested"
-                ),
-            ),
-        ],
-    ),
-
-    (
-        "Sleep and wellbeing",
-        [
-            number(
-                "sleepHours",
-                "On average, how many hours did you sleep "
-                "each night?",
-                "hours/night",
-                0,
-                24,
-                integer=False,
-            ),
-
-            number(
-                "sleepQuality",
-                "How would you rate your overall sleep quality?",
-                "1–5",
-                1,
-                5,
-                hint="1 = very poor · 5  excellent",
-            ),
-
-            number(
-                "beforeBedMinutes",
-                "In the two hours before going to sleep, "
-                "about how many minutes did you use a screen?",
-                "minutes",
-                0,
-                120,
-            ),
-
-            number(
-                "phoneWakeups",
-                "On how many nights in the past week "
-                "did your phone wake you?",
-                "nights/week",
-                0,
-                7,
-            ),
-
-            number(
-                "wellbeing",
-                "Overall, how healthy and in control did "
-                "your screen use feel?",
-                "0–100",
-                0,
-                100,
-                hint=(
-                    "0 = extremely unhealthy or out of contro "
-                    "· 100 = extremely healthy and in control"
-                ),
-            ),
-
-            number(
-                "moodImpact",
-                "Overall, how did screen use affect your mood?",
-                "1–5",
-                1,
-                5,
-                hint=(
-                    "1 = much worse · 2 = slightly worse "
-                    "· 3 = no change · 4 = slightly better "
-                    "· 5 = much better"
-                ),
-            ),
-
-            number(
-                "fcousImpact",
-                "Pverall, how did screen use affect your "
-                "ability to focus?",
-                "1–5",
-                1,
-                5,
-                hint=(
-                    "1 = much worse · 2 = slightly worse "
-                    "· 3 = no change · 4 = slighttly better "
-                    "· 5 = much better"
-                ),
-            ),
-
-            choice(
-                "reductionAttempt",
-                "Did you try to reduce your screen time?",
-                [
-                    "Yes",
-                    "No",
-                    "Unsure",
-                ],
-            ),
-
-            number(
-                "reductionMinutes",
-                "If yes, about how much less time per day "
-                "did you spend on screens?",
-                "min/day",
-                0,
-                1440,
-                hint=(
-                    "Answer if you tried to cut down."
-                ),
-            ),
-        ],
-    ),
-
-    (
-        "About the participant",
-        [
-            choice(
-                "age",
-                "Which age group are you in?",
-                [
-                    "13–15",
-                    "Another identity",
-                    "Prefer not to answer",
-                ],
-            ),
-
-            choice(
-                "environment",
-                "Which description best matches where you live?",
-                [
-                    "Urban",
-                    "Suburban",
-                    "Rural",
-                    "Unsure",
-                    "Prefer not to answer",
-                ],
-            ),
-
-            choice(
-                "socioeconomicTier",
-                "How would you describe your household’s "
-                "economic situation?",
-                [
-                    "Low / working class",
-                    "Lower-middle class",
-                    "Middle class",
-                    "Upper-middle class",
-                    "High / upper class",
-                    "Unsure",
-                    "Prefer not to answer",
-                ],
-            ),
-
-            {
-                **choice(
-                    "country",
-                    "Which country or territory do you "
-                    "currently live in?",
-                    COUNTRIES,
-                ),
-                "display": "region",
-            },
-        ],
-    ),
+    ("Screen time", [
+        number("screenMinutes", "How long do you use screens in a day?", "min/day", 0, 1440, required=True,
+               hint="All devices together. If you use two at once, count that time once."),
+        choice("screenPurposes", "What do you use screens for? Pick all that apply.",
+               ["Social media", "Video and streaming", "Gaming", "Messaging", "School", "Work", "Creating", "Other", "None"], multi=True),
+        choice("platform", "Which app or activity do you use most?",
+               ["Instagram", "Gaming", "TikTok", "Streaming", "YouTube", "Snapchat", "Messaging", "Other", "None"]),
+        choice("peakTime", "When do you use screens most?",
+               ["6 am–noon", "Noon–5 pm", "5 pm–9 pm", "9 pm–2 am", "2 am–6 am", "No usual time"]),
+        number("nightUsePct", "How much of your screen time is between 9 pm and 6 am?", "%", 0, 100, values=TENS),
+        number("sessionMinutes", "How long is one typical screen session?", "minutes", 0, 1440, integer=False,
+               values=[0, 1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720]),
+        number("pickups", "How often do you pick up your phone?", "times a day", 0, 10000, values=COUNTS),
+        number("notificationCount", "How many notifications do you get in a day?", "a day", 0, 100000, values=COUNTS + [2000, 5000]),
+    ]),
+    ("School and learning", [
+        number("schoolMinutes", "How much of your daily screen time is for school?", "min/day", 0, 1440),
+        number("aiMinutes", "How much of that school time uses AI?", "min/day", 0, 1440),
+        number("aiSessions", "How many times a day do you use AI for schoolwork?", "times a day", 0, 1440,
+               values=[*range(11), 15, 20, 30, 50]),
+        choice("aiTasks", "What schoolwork do you use AI for? Pick all that apply.",
+               ["Study support", "Writing", "Research", "Coding", "Practice problems", "Brainstorming", "Other", "None"], multi=True),
+        number("offlineStemInterest", "How interested are you in offline STEM, like experiments, building or robotics?", "", 0, 10,
+               values=list(range(11)), hint="0 = not interested, 10 = very interested"),
+    ]),
+    ("Sleep", [
+        number("sleepHours", "How long do you sleep each night?", "hours", 0, 24, integer=False,
+               values=[n / 2 for n in range(49)]),
+        number("sleepQuality", "How well do you sleep?", "", 1, 5, values=list(range(1, 6)), hint="1 = very poorly, 5 = very well"),
+        number("beforeBedMinutes", "In the 2 hours before sleep, how long do you use a screen?", "minutes", 0, 120,
+               values=list(range(0, 121, 10))),
+        number("phoneWakeups", "How many nights in the past week did your phone wake you?", "nights", 0, 7, values=list(range(8))),
+    ]),
+    ("How it affects you", [
+        number("moodImpact", "How does screen use affect your mood?", "", 1, 5, values=list(range(1, 6)), hint=SCALE),
+        number("focusImpact", "How does screen use affect your focus?", "", 1, 5, values=list(range(1, 6)), hint=SCALE),
+        number("wellbeing", "How healthy does your screen use feel?", "out of 100", 0, 100, values=TENS,
+               hint="0 = out of control, 100 = healthy and in control"),
+        choice("reductionAttempt", "Did you try to cut your screen time in the past week?", ["Yes", "No", "Unsure"]),
+        number("reductionMinutes", "How much did you cut per day?", "min/day", 0, 1440, hint="Pick 0 if it did not go down."),
+    ]),
+    ("About you", [
+        choice("age", "How old are you?", ["13–15", "16–18", "19–21", "Outside 13–21", "Prefer not to answer"]),
+        choice("gender", "What is your gender?", ["Female", "Male", "Nonbinary", "Another identity", "Prefer not to answer"]),
+        {**choice("country", "Where do you live?", COUNTRIES), "display": "region"},
+        choice("environment", "What kind of area do you live in?", ["Urban", "Suburban", "Rural", "Unsure", "Prefer not to answer"]),
+        choice("socioeconomicTier", "How would you describe your household\u2019s finances?",
+               ["Low / working class", "Lower-middle class", "Middle class", "Upper-middle class", "High / upper class", "Unsure", "Prefer not to answer"]),
+    ]),
 ]
-
-
-FIELDS = {
-    field["key"]: field
-    for _, fields in SECTIONS
-    for field in fields
-}
-
-
-REPORT_METRICS = [
-    "screenHours" if key == "screenMinutes" else key
-    for key, field in FIELDS.items()
-    if field["kind"] in ("integer", "number")
-]
+FIELDS = {f["key"]: f for _, fields in SECTIONS for f in fields}
+REPORT_METRICS = ["screenHours" if k == "screenMinutes" else k for k, f in FIELDS.items()
+                  if f["kind"] in ("integer", "number")]
 
 
 def questionnaire(accepting):
-    """Return the current survey for the frontend."""
-
-    return {
-        "version": VERSION,
-        "consentVersion": CONSENT,
-        "consentText": CONSENT_TEXT,
-        "period": PERIOD,
-        "accepting": accepting,
-        "sections": [
-            {"title": title, "fields": fields}
-            for title, fields in SECTIONS
-        ],
-    }
+    return {"version": VERSION, "consentVersion": CONSENT, "consentText": CONSENT_TEXT,
+            "accepting": bool(accepting), "recallPeriod": PERIOD,
+            "sections": [{"title": title, "fields": fields} for title, fields in SECTIONS]}
