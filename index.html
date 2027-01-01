@@ -1,107 +1,45 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Descreened Private Survey Dashboard Demo</title>
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="Descreened screen-time source tables and profile analysis.">
-  <link rel="stylesheet" href="/assets/results/reference.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen time survey · Descreened</title>
+<link rel="stylesheet" href="/assets/results/reference.css">
+<style>
+main { max-width: 480px; }
+main, input, select, button { font-size: 16px; }
+label, legend { font-size: 16px; padding: 0; }
+select { max-width: 100%; }
+details { margin: 0; border-color: #777; }
+summary { font-weight: 400; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+.field { margin: 0 0 22px; }
+.field > select { min-width: 240px; }
+.field > small { display: block; color: #555; margin: 2px 0 4px; }
+.inline { display: inline-block; margin-right: 12px; }
+.inline select { min-width: 80px; }
+.check { flex-direction: row; align-items: center; padding: 5px 0; }
+.check input { flex: none; min-width: 0; width: 18px; height: 18px; margin: 0 6px 0 0; }
+.error { color: #b00020; }
+[hidden] { display: none; }
+</style>
+<script type="module" src="/assets/survey/form.js"></script>
 </head>
 <body>
 <main>
-  <h1>Screen Time Survey Data by Descreened</h1>
-  <p><a href="/survey/">Take the survey</a></p>
-  <h2>Survey dashboard</h2>
-  <p class="note"><strong id="dataMix"></strong> A survey answer joins an average or group once at least 5 people have answered it, or 10 for countries and relationships.</p>
-  <p class="note" id="dashboardStatus" role="status"></p>
-  <div class="numbers" id="previousNumbers"></div>
-  <div class="table-wrap" id="previousAverages"></div>
-
-  <details><summary>Survey groups and relationships</summary><div>
-    <h3>Age groups</h3><div class="table-wrap" id="liveAge"></div>
-    <h3>Gender</h3><div class="table-wrap" id="liveGender"></div>
-    <h3>Living environment</h3><div class="table-wrap" id="liveEnvironment"></div>
-    <h3>Household economic situation</h3><div class="table-wrap" id="liveSES"></div>
-    <h3>Primary platforms</h3><div class="table-wrap" id="livePlatform"></div>
-    <h3>Peak usage times</h3><div class="table-wrap" id="livePeak"></div>
-    <h3>Countries</h3><div class="table-wrap" id="liveCountry"></div>
-    <h3>Screen activities</h3><div class="table-wrap" id="livePurposes"></div>
-    <h3>AI-assisted school tasks</h3><div class="table-wrap" id="liveAiTasks"></div>
-    <h3>Screen-reduction attempts</h3><div class="table-wrap" id="liveReduction"></div>
-    <h3>Screen-time bands</h3><div class="table-wrap" id="liveBands"></div>
-    <h3>Selected Pearson correlations</h3><div class="table-wrap" id="liveCorrelations"></div>
-  </div></details>
-
-  <details><summary>How survey fields are calculated</summary><div class="note"><p>For the survey responses, derived fields are computed directly from the submitted answers. Sleep quality is the sleep score divided by 20, rounded to 1 to 5. Before-bed minutes use screen hours and night-use share (max 120); wakeups use night-use share divided by 12 (max 7); notifications are pickups multiplied by 3.2. Reduction minutes use the reduction index and screen minutes; mood and focus use the wellbeing index. Activity and AI-task groups are derived from platform and AI sessions.</p></div></details>
-
-  <h2 id="profiles">Survey responses</h2>
-  <p class="note">Search and filter real survey answers; open a row to view all 53 fields.</p>
-  <div class="controls">
-    <label>Search any field<input id="profileSearch" type="search" placeholder="ID, country, platform, or metric"></label>
-    <label>Age group<select id="ageFilter"></select></label>
-    <label>Platform<select id="platformFilter"></select></label>
-    <label>Continent<select id="continentFilter"></select></label>
-    <button id="clearFilters" type="button">Clear</button>
-  </div>
-  <p class="note"><span id="profileCount">Loading profiles…</span></p>
-  <div class="table-wrap profile-table"><table id="profileTable"></table></div>
-  <p><button id="loadMore" type="button">Show next 100 profiles</button></p>
-  <div class="detail" id="profileDetail" hidden></div>
-
-  <h2 id="patterns">Distribution and benchmark detail</h2>
-  <p class="note">The table covers the profiles and survey answers together. Measures the survey does not ask about count only the profiles, and so do the four charts.</p>
-  <p class="note" id="distributionStatus" role="status"></p>
-  <div class="table-wrap" id="summaryTable"></div>
-  <div class="grid">
-    <div><h3>Daily screen time</h3><div class="chart" id="hoursChart"></div><p class="note" id="hoursFoot"></p></div>
-    <div><h3>Daily device pickups</h3><div class="chart" id="pickupsChart"></div><p class="note" id="pickupsFoot"></p></div>
-    <div><h3>School screen use</h3><div class="chart" id="schoolChart"></div><p class="note" id="schoolFoot"></p></div>
-    <div><h3>Sleep score</h3><div class="chart" id="sleepChart"></div><p class="note" id="sleepFoot"></p></div>
-  </div>
-  <h3>Primary platform</h3><div class="table-wrap" id="platformTable"></div>
-  <h3>Peak usage time</h3><div class="table-wrap" id="timeTable"></div>
-
-  <h2 id="connections">Relationships between measures</h2>
-  <p class="note">Choose two fields to inspect their Pearson correlation and a simple fitted line. Some values were calculated from other fields, so these relationships do not establish cause and effect.</p>
-  <div class="controls">
-    <label>Horizontal axis<select id="xMetric"></select></label>
-    <label>Vertical axis<select id="yMetric"></select></label>
-    <label>Age group<select id="scatterFilter"></select></label>
-  </div>
-  <canvas id="scatter" role="img" aria-label="Scatter plot of selected measures"></canvas>
-  <p class="note" id="scatterStat"></p>
-  <h3>Correlation table</h3><div class="table-wrap" id="correlationTable"></div>
-  <details><summary>Correlation matrix</summary><div class="table-wrap" id="heatmap"></div></details>
-  <h3>Notable connections</h3>
-  <div class="table-wrap"><table id="findingsTable"></table></div>
-
-  <h2>Group comparisons</h2>
-  <p class="note">Select a group and measure to see the response count and mean.</p>
-  <div class="controls"><label>Group by<select id="groupSelect"></select></label><label>Compare average<select id="groupMetric"></select></label></div>
-  <h3 id="groupTitle">Group comparison</h3><p class="note" id="groupContext"></p>
-  <div class="table-wrap" id="groupTable"></div>
-  <h3>Two-category intersections</h3>
-  <div class="controls"><label>Cross-tabulation<select id="crossSelect"></select></label></div>
-  <div class="table-wrap" id="crossTable"></div>
-
-  <h2 id="models">Regression and classification</h2>
-  <p class="note">Fits use real survey answers. Sleep score is evaluated alongside usage and wellbeing.</p>
-  <h3>Linear and logarithmic regression</h3><div class="table-wrap" id="regressionTable"></div>
-  <h3>Sleep-band classification</h3><div class="table-wrap" id="classificationTable"></div>
-  <h3>Decision-tree paths</h3><p class="note">The models are trained and evaluated on real survey answers.</p><div class="table-wrap" id="pathTable"></div>
-
-  <h2 id="sources">Source tables and field definitions</h2>
-  <h3>Survey response scope</h3>
-  <p class="note">All sections below reflect real survey answers alongside the combined dashboard aggregates.</p>
-  <h3>Construction checks</h3><div class="table-wrap" id="checksTable"></div>
-  <h3>Profiles by continent</h3><div class="table-wrap" id="continentTable"></div>
-  <h3>Entries by gender</h3><div class="table-wrap" id="sourceGender"></div>
-  <h3>Entries by country</h3><div class="table-wrap" id="sourceCountries"></div>
-  <h3>Data dictionary</h3><p class="note">Definitions for every field in the survey dataset.</p><div class="table-wrap" id="dictionaryTable"></div>
+<h1>Screen time survey</h1>
+<p id="period"></p>
+<p id="status" role="status">Loading…</p>
+<noscript>Enable JavaScript to use this questionnaire.</noscript>
+<form id="form" hidden>
+<div id="fields"></div>
+<h2>Send your answers</h2>
+<label class="check"><input type="checkbox" id="consent" required><span id="terms"></span></label>
+<p><button id="submit">Submit</button></p>
+</form>
+<p id="pending" hidden><button id="retry" type="button">Retry submission</button></p>
+<p id="complete" hidden>Your receipt is <strong id="receipt"></strong>.</p>
+<p><a href="/results/">See the results</a></p>
 </main>
-<script src="/assets/results/reference-data.js"></script>
-
-<script src="/assets/results/reference-live.js"></script>
 </body>
 </html>
